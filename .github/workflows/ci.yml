@@ -99,8 +99,7 @@ jobs:
           node-version: 24
       - name: Install Vercel CLI
         run: npm install --global vercel@latest
-      - name: Stage and promote Production
+      - name: Deploy Production
         run: |
-          url=$(vercel deploy --prod --skip-domain --yes --logs --token="$VERCEL_TOKEN")
-          vercel promote "$url" --yes --token="$VERCEL_TOKEN"
+          url=$(vercel deploy --prod --yes --logs --token="$VERCEL_TOKEN")
           echo "Production URL: $url" >> "$GITHUB_STEP_SUMMARY"
