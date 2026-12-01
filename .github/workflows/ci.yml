@@ -1,4 +1,4 @@
-name: Continuous Integration (CI) & SonarQube Analysis
+name: CI and Vercel deployment
 
 on:
   pull_request:
@@ -12,8 +12,8 @@ on:
       - develop
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:
   contents: read
@@ -57,3 +57,55 @@ jobs:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         with:
           projectBaseDir: .
+
+  deploy-preview:
+    name: Deploy develop to Vercel Preview
+    if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+    needs: validate
+    runs-on: ubuntu-latest
+    environment: preview
+    timeout-minutes: 15
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Vercel CLI
+        run: npm install --global vercel@latest
+      - name: Pull Preview settings and environment
+        run: vercel pull --yes --environment=preview --token="$VERCEL_TOKEN"
+      - name: Build Preview with Vercel environment
+        run: vercel build --token="$VERCEL_TOKEN"
+      - name: Deploy Preview
+        run: |
+          url=$(vercel deploy --prebuilt --token="$VERCEL_TOKEN")
+          vercel curl /panel --deployment "$url" --fail --silent --show-error --token="$VERCEL_TOKEN" | grep -q '<div id="root">'
+          echo "Preview URL: $url" >> "$GITHUB_STEP_SUMMARY"
+
+  deploy-production:
+    name: Deploy main to Vercel Production
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: validate
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 15
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Vercel CLI
+        run: npm install --global vercel@latest
+      - name: Pull Production settings and environment
+        run: vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+      - name: Build Production with Vercel environment
+        run: vercel build --prod --token="$VERCEL_TOKEN"
+      - name: Stage, verify and promote Production
+        run: |
+          url=$(vercel deploy --prebuilt --prod --skip-domain --token="$VERCEL_TOKEN")
+          vercel curl /panel --deployment "$url" --fail --silent --show-error --token="$VERCEL_TOKEN" | grep -q '<div id="root">'
+          vercel promote "$url" --yes --token="$VERCEL_TOKEN"
+          vercel curl / --fail --silent --show-error --token="$VERCEL_TOKEN" | grep -q '<div id="root">'
+          echo "Production URL: $url" >> "$GITHUB_STEP_SUMMARY"
