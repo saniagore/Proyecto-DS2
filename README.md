@@ -61,8 +61,8 @@ The deployment strategy is **blue-green style for the frontend**: the current pr
 deployment keeps serving users while Vercel builds a new immutable deployment after
 GitHub Actions validates the code.
 On a push to `main`, the pipeline runs lint, types, unit tests, build and Sonar analysis,
-then Vercel builds with the Production environment without moving the production domain,
-checks the staged URL, and promotes it to the production domain. A push to `develop`
+then Vercel builds with the Production environment without moving the production domain
+and promotes it to the production domain once the build is Ready. A push to `develop`
 deploys a Preview after the same checks. This suits the static Vite app because Vercel
 handles the domain switch and retains the previous deployment for rollback. It does not
 roll back Supabase database changes; database changes must remain compatible with both
@@ -83,13 +83,13 @@ Setup:
    Keep the existing `SONAR_TOKEN` configured as well. If the GitHub `production` and
    `preview` environments have separate secrets, configure the Vercel secrets there instead.
 4. Push to `develop` to observe the Preview URL, then merge into `main` to see the
-   production staging check and promotion in the same workflow run. Deployment URLs are
+   production staging and promotion in the same workflow run. Deployment URLs are
    written to each job summary.
 
 For a production rollback, use the Vercel dashboard or `vercel rollback` with a token
 authorized for the project. On a Hobby plan, CLI rollback is limited to the previous
-production deployment. A successful HTTP smoke check only verifies that the SPA is
-served; manually verify login and activities against Supabase in the deployed site.
+production deployment. The successful deployment confirms that the build is Ready;
+manually verify the SPA, login and activities against Supabase in the deployed site.
 
 ## Comandos Disponibles
 
