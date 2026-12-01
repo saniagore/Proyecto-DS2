@@ -1,5 +1,5 @@
 import { render, screen, fireEvent } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CalendarView } from './CalendarView';
 import type { Actividad } from '../types/activity';
 
@@ -28,6 +28,15 @@ const actividadesMock: Actividad[] = [
 ];
 
 describe('CalendarView', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 10, 10, 12));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('renderiza la cabecera y el calendario correctamente', () => {
     render(<CalendarView actividades={actividadesMock} />);
     expect(screen.getByText('Calendario de entregas')).toBeDefined();
@@ -48,15 +57,14 @@ describe('CalendarView', () => {
 
   it('muestra las actividades del día seleccionado y el texto de más actividades cuando hay más de dos', () => {
     render(<CalendarView actividades={actividadesMock} />);
-    const botones = screen.getAllByRole('button');
-    const botonDia10 = botones.find((b) => b.getAttribute('aria-label')?.includes('10 de '));
+    const botonDia10 = screen.getByRole('button', {
+      name: '10 de noviembre de 2026, 3 actividades',
+    });
 
-    if (botonDia10) {
-      fireEvent.click(botonDia10);
-      expect(screen.getByText('Entrega Final - Pendiente')).toBeDefined();
-      expect(screen.getByText('Revisión Sprint - En progreso')).toBeDefined();
-      expect(screen.getByText('+1 más')).toBeDefined();
-    }
+    fireEvent.click(botonDia10);
+    expect(screen.getByText('Entrega Final - Pendiente')).toBeDefined();
+    expect(screen.getByText('Revisión Sprint - En progreso')).toBeDefined();
+    expect(screen.getByText('+1 más')).toBeDefined();
   });
 
   it('muestra mensaje cuando no hay entregas en la fecha seleccionada', () => {
