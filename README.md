@@ -58,9 +58,10 @@ Formato: `<tipo>(<alcance>): <descripción>`
 ## Deployment on Vercel
 
 The deployment strategy is **blue-green style for the frontend**: the current production
-deployment keeps serving users while GitHub Actions builds a new immutable deployment.
+deployment keeps serving users while Vercel builds a new immutable deployment after
+GitHub Actions validates the code.
 On a push to `main`, the pipeline runs lint, types, unit tests, build and Sonar analysis,
-then builds with the Production environment, deploys without moving the production domain,
+then Vercel builds with the Production environment without moving the production domain,
 checks the staged URL, and promotes it to the production domain. A push to `develop`
 deploys a Preview after the same checks. This suits the static Vite app because Vercel
 handles the domain switch and retains the previous deployment for rollback. It does not
@@ -75,7 +76,8 @@ Setup:
 2. In Vercel Project Settings, add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` to
    **Preview** and **Production**. These are client-visible values embedded at build time;
    never use a Supabase `service_role`/secret key. Use the intended Supabase project for
-   each environment.
+   each environment. Vercel runs the deployment build with these variables; GitHub Actions
+   does not need to download their values.
 3. In GitHub repository Actions secrets, set `VERCEL_TOKEN`, `VERCEL_ORG_ID`, and
    `VERCEL_PROJECT_ID`. The IDs can be found in `.vercel/project.json` after `vercel link`.
    Keep the existing `SONAR_TOKEN` configured as well. If the GitHub `production` and
