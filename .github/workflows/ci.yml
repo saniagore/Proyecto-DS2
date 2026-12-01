@@ -76,13 +76,9 @@ jobs:
           node-version: 24
       - name: Install Vercel CLI
         run: npm install --global vercel@latest
-      - name: Pull Preview settings and environment
-        run: vercel pull --yes --environment=preview --token="$VERCEL_TOKEN"
-      - name: Build Preview with Vercel environment
-        run: vercel build --token="$VERCEL_TOKEN"
       - name: Deploy Preview
         run: |
-          url=$(vercel deploy --prebuilt --token="$VERCEL_TOKEN")
+          url=$(vercel deploy --yes --logs --token="$VERCEL_TOKEN")
           vercel curl /panel --deployment "$url" --fail --silent --show-error --token="$VERCEL_TOKEN" | grep -q '<div id="root">'
           echo "Preview URL: $url" >> "$GITHUB_STEP_SUMMARY"
 
@@ -104,13 +100,9 @@ jobs:
           node-version: 24
       - name: Install Vercel CLI
         run: npm install --global vercel@latest
-      - name: Pull Production settings and environment
-        run: vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
-      - name: Build Production with Vercel environment
-        run: vercel build --prod --token="$VERCEL_TOKEN"
       - name: Stage, verify and promote Production
         run: |
-          url=$(vercel deploy --prebuilt --prod --skip-domain --token="$VERCEL_TOKEN")
+          url=$(vercel deploy --prod --skip-domain --yes --logs --token="$VERCEL_TOKEN")
           vercel curl /panel --deployment "$url" --fail --silent --show-error --token="$VERCEL_TOKEN" | grep -q '<div id="root">'
           vercel promote "$url" --yes --token="$VERCEL_TOKEN"
           vercel curl / --fail --silent --show-error --token="$VERCEL_TOKEN" | grep -q '<div id="root">'
